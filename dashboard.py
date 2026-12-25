@@ -212,7 +212,7 @@ hr {
 # LOAD EXCEL DATA
 # ==========================================
 
-df = pd.read_excel("Weekly_Sales_Summary.xlsx", engine="openpyxl"
+df = pd.read_excel("Weekly_Sales_Summary.xlsx", engine="openpyxl",
     sheet_name="SalesData"
 )
 
