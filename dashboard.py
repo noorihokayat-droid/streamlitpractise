@@ -2,6 +2,7 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import statistics
+import openpyxl
 
 # ==========================================
 # PAGE SETTINGS
@@ -211,8 +212,7 @@ hr {
 # LOAD EXCEL DATA
 # ==========================================
 
-df = pd.read_excel(
-    r"E:\tops\data_analytics\module-3-python\project\weekly-sales-app-sreamlit\Weekly_Sales_Summary.xlsx",
+df = pd.read_excel("Weekly_Sales_Summary.xlsx", engine="openpyxl"
     sheet_name="SalesData"
 )
 
