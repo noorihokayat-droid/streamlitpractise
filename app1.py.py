@@ -1,205 +1,193 @@
 import streamlit as st
-import ast
-import operator
+import streamlit.components.v1 as components
 
-# Page configuration
 st.set_page_config(
-    page_title="Smart Calculator",
+    page_title="Mobile Calculator",
     page_icon="🧮",
-    layout="centered",
-    initial_sidebar_state="collapsed"
+    layout="centered"
 )
 
-# Mobile-friendly CSS
 st.markdown("""
 <style>
-    #MainMenu, footer, header {
-        visibility: hidden;
-    }
-
     .stApp {
-        background: linear-gradient(145deg, #0f172a, #1e293b);
+        background: #000000;
     }
 
     .block-container {
-        max-width: 420px;
-        padding: 25px 12px 30px;
-        margin: auto;
+        padding: 0 !important;
+        max-width: 100% !important;
     }
 
-    h1 {
-        text-align: center;
-        color: #ffffff !important;
-        font-size: 28px !important;
-        margin-bottom: 25px;
+    header, footer, #MainMenu {
+        display: none !important;
     }
 
-    div[data-testid="stTextInput"] input {
-        background: #020617 !important;
-        color: #38bdf8 !important;
-        border: 2px solid #334155;
-        border-radius: 18px;
-        height: 85px;
-        font-size: 32px !important;
-        text-align: right;
-        padding: 15px;
-        -webkit-text-fill-color: #38bdf8;
-        opacity: 1;
-    }
-
-    .stButton > button {
-        width: 100%;
-        height: 70px;
-        border-radius: 18px;
-        background: #334155;
-        color: white;
-        border: 1px solid #475569;
-        font-size: 24px;
-        font-weight: bold;
-        transition: 0.2s;
-    }
-
-    .stButton > button:hover {
-        background: #0284c7;
-        color: white;
-        border-color: #38bdf8;
-    }
-
-    .stButton > button:active {
-        background: #0369a1;
-    }
-
-    div[data-testid="stHorizontalBlock"] {
-        gap: 8px;
-    }
-
-    @media (max-width: 480px) {
-        .block-container {
-            padding: 15px 8px;
-        }
-
-        h1 {
-            font-size: 24px !important;
-        }
-
-        .stButton > button {
-            height: 65px;
-            font-size: 22px;
-            border-radius: 14px;
-        }
-
-        div[data-testid="stTextInput"] input {
-            height: 75px;
-            font-size: 27px !important;
-        }
+    iframe {
+        border: none !important;
     }
 </style>
 """, unsafe_allow_html=True)
 
-st.title("🧮 Smart Calculator")
-
-# Initialize session state
-if "expression" not in st.session_state:
-    st.session_state.expression = ""
-
-# Safe calculation without eval()
-operations = {
-    ast.Add: operator.add,
-    ast.Sub: operator.sub,
-    ast.Mult: operator.mul,
-    ast.Div: operator.truediv,
-    ast.USub: operator.neg,
-    ast.UAdd: operator.pos
+calculator_html = """
+<style>
+* {
+    box-sizing: border-box;
 }
 
-def safe_calculate(expression):
-    def solve(node):
-        if isinstance(node, ast.Constant) and type(node.value) in (int, float):
-            return node.value
+body {
+    margin: 0;
+    padding: 15px;
+    background: #000;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+}
 
-        if isinstance(node, ast.BinOp) and type(node.op) in operations:
-            return operations[type(node.op)](
-                solve(node.left),
-                solve(node.right)
-            )
+.calculator {
+    width: 100%;
+    max-width: 350px;
+    background: #000;
+    padding: 15px;
+    border-radius: 25px;
+}
 
-        if isinstance(node, ast.UnaryOp) and type(node.op) in operations:
-            return operations[type(node.op)](solve(node.operand))
+.display {
+    width: 100%;
+    height: 110px;
+    color: white;
+    font-size: 55px;
+    text-align: right;
+    padding: 25px 10px;
+    overflow: hidden;
+}
 
-        raise ValueError("Invalid expression")
+.buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+}
 
-    return solve(ast.parse(expression, mode="eval").body)
+button {
+    width: 100%;
+    aspect-ratio: 1;
+    border: none;
+    border-radius: 50%;
+    font-size: 27px;
+    color: white;
+    background: #333333;
+    cursor: pointer;
+}
 
-# Button functionality
-def calculate(value):
-    expression = st.session_state.expression
+button:active {
+    opacity: 0.6;
+}
 
-    if value == "C":
-        st.session_state.expression = ""
+.operator {
+    background: #ff9500;
+}
 
-    elif value == "⌫":
-        st.session_state.expression = expression[:-1]
+.special {
+    background: #a5a5a5;
+    color: black;
+}
 
-    elif value == "=":
-        try:
-            result = safe_calculate(expression)
+.zero {
+    grid-column: span 2;
+    border-radius: 50px;
+    aspect-ratio: auto;
+    text-align: left;
+    padding-left: 28px;
+}
+</style>
 
-            if abs(result) > 1e100:
-                raise ValueError("Number too large")
+<div class="calculator">
 
-            if isinstance(result, float) and result.is_integer():
-                result = int(result)
+    <div class="display" id="display">0</div>
 
-            st.session_state.expression = str(result)
+    <div class="buttons">
 
-        except ZeroDivisionError:
-            st.session_state.expression = "Cannot divide by zero"
+        <button class="special" onclick="clearDisplay()">AC</button>
+        <button class="special" onclick="toggleSign()">+/-</button>
+        <button class="special" onclick="percentage()">%</button>
+        <button class="operator" onclick="appendValue('/')">÷</button>
 
-        except Exception:
-            st.session_state.expression = "Error"
+        <button onclick="appendValue('7')">7</button>
+        <button onclick="appendValue('8')">8</button>
+        <button onclick="appendValue('9')">9</button>
+        <button class="operator" onclick="appendValue('*')">×</button>
 
-    else:
-        if expression in ["Error", "Cannot divide by zero"]:
-            expression = ""
+        <button onclick="appendValue('4')">4</button>
+        <button onclick="appendValue('5')">5</button>
+        <button onclick="appendValue('6')">6</button>
+        <button class="operator" onclick="appendValue('-')">−</button>
 
-        st.session_state.expression = expression + value
+        <button onclick="appendValue('1')">1</button>
+        <button onclick="appendValue('2')">2</button>
+        <button onclick="appendValue('3')">3</button>
+        <button class="operator" onclick="appendValue('+')">+</button>
 
-# Calculator display
-st.text_input(
-    "Display",
-    value=st.session_state.expression or "0",
-    disabled=True,
-    label_visibility="collapsed"
+        <button class="zero" onclick="appendValue('0')">0</button>
+        <button onclick="appendValue('.')">.</button>
+        <button class="operator" onclick="calculate()">=</button>
+
+    </div>
+</div>
+
+<script>
+let expression = "";
+
+function updateDisplay() {
+    document.getElementById("display").innerText =
+        expression || "0";
+}
+
+function appendValue(value) {
+    expression += value;
+    updateDisplay();
+}
+
+function clearDisplay() {
+    expression = "";
+    updateDisplay();
+}
+
+function calculate() {
+    try {
+        let result = Function(
+            '"use strict"; return (' + expression + ')'
+        )();
+
+        if (!Number.isFinite(result)) {
+            throw new Error();
+        }
+
+        expression = String(result);
+        updateDisplay();
+
+    } catch {
+        document.getElementById("display").innerText = "Error";
+        expression = "";
+    }
+}
+
+function toggleSign() {
+    if (expression) {
+        expression = String(-Number(expression));
+        updateDisplay();
+    }
+}
+
+function percentage() {
+    if (expression) {
+        expression = String(Number(expression) / 100);
+        updateDisplay();
+    }
+}
+</script>
+"""
+
+components.html(
+    calculator_html,
+    height=650,
+    scrolling=False
 )
-
-st.write("")
-
-# Calculator button layout
-buttons = [
-    ["C", "⌫", "/", "*"],
-    ["7", "8", "9", "-"],
-    ["4", "5", "6", "+"],
-    ["1", "2", "3", "="],
-    ["0", ".", "00", "C"]
-]
-
-for row_index, row in enumerate(buttons):
-    cols = st.columns(4)
-
-    for i, btn in enumerate(row):
-        with cols[i]:
-            st.button(
-                btn,
-                key=f"btn_{row_index}_{i}",
-                on_click=calculate,
-                args=(btn,),
-                use_container_width=True
-            )
-
-st.markdown(
-    "<p style='text-align:center;color:#94a3b8;'>"
-    "Made with ❤️ using Streamlit"
-    "</p>",
-    unsafe_allow_html=True
-)
-            
